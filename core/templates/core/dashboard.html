@@ -1,0 +1,103 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col text-center">
+        <h1 class="text-info display-5">Bug Hunt Dashboard</h1>
+        <p class="text-muted">Welcome to the symposium's main event. Complete the rounds to top the leaderboard.</p>
+    </div>
+</div>
+
+<div class="row justify-content-center g-4 mt-2">
+    <!-- Round 1 Card -->
+    <div class="col-md-5">
+        <div class="card h-100 bg-dark border-secondary hover-card shadow-sm">
+            <div class="card-body text-center p-5">
+                <div class="display-3 text-info mb-4"><i class="fas fa-list-ol"></i></div>
+                <h3 class="card-title text-light">Round 1: MCQ Challenge</h3>
+                <p class="text-muted mt-3">Test your foundational knowledge with rapid-fire multiple choice questions.</p>
+                
+                <div class="mt-4">
+                    {% if event_state.current_round == 1 %}
+                        <a href="{% url 'mcq_round' %}" class="btn btn-info btn-lg w-100">Enter Round 1</a>
+                    {% else %}
+                        <button class="btn btn-secondary btn-lg w-100" disabled>Round Completed</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Round 2 Card -->
+    <div class="col-md-5">
+        <div class="card h-100 bg-dark border-secondary hover-card shadow-sm">
+            <div class="card-body text-center p-5">
+                <div class="display-3 text-warning mb-4"><i class="fas fa-bug"></i></div>
+                <h3 class="card-title text-light">Round 2: Debug the Code</h3>
+                <p class="text-muted mt-3">Find and fix bugs in complex code snippets. Sequential progression applies.</p>
+                
+                <div class="mt-4">
+                    {% if event_state.current_round == 1 %}
+                        <button class="btn btn-outline-secondary btn-lg w-100" disabled>Locked until Round 2</button>
+                    {% elif event_state.current_round == 2 %}
+                        {% if student.is_qualified_for_round2 %}
+                            <button class="btn btn-warning btn-lg w-100" data-bs-toggle="collapse" data-bs-target="#r2-questions">
+                                View Challenges
+                            </button>
+                        {% else %}
+                            <div class="alert alert-danger mb-0">
+                                <i class="fas fa-heart-broken"></i> Better luck next time! You didn't qualify for this round.
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Round 2 Questions List (Sequential) -->
+{% if event_state.current_round == 2 and student.is_qualified_for_round2 %}
+<div class="collapse mt-5 mb-5" id="r2-questions">
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        {% for data in questions_data %}
+        <div class="col">
+            <div class="card h-100 bg-dark border-secondary position-relative">
+                <div class="card-body">
+                    <h5 class="card-title text-light">{{ data.question.title }}</h5>
+                    <p class="card-text text-muted small">{{ data.question.points }} pts</p>
+                    
+                    {% if data.is_unlocked %}
+                        <a href="{% url 'question' data.question.id %}" class="btn {% if data.is_solved %}btn-success{% else %}btn-outline-info{% endif %} w-100 mt-3">
+                            {% if data.is_solved %}Review / Next{% else %}Solve Now{% endif %}
+                        </a>
+                    {% else %}
+                        <div class="text-center mt-3 text-muted">
+                            <i class="fas fa-lock mb-2"></i><br>
+                            <small>Complete previous question to unlock</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="row mt-5">
+    <div class="col text-center">
+        <a href="{% url 'leaderboard' %}" class="btn btn-outline-light"><i class="fas fa-chart-line"></i> View Live Leaderboard</a>
+    </div>
+</div>
+
+<style>
+    .hover-card {
+        transition: transform 0.3s ease, border-color 0.3s ease;
+        border-width: 2px !important;
+    }
+    .hover-card:hover {
+        transform: translateY(-10px);
+        border-color: #00d2ff !important;
+    }
+</style>
+{% endblock %}

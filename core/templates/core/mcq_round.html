@@ -1,0 +1,141 @@
+{% extends 'core/base.html' %}
+
+{% block head %}
+<style>
+    .mcq-container {
+        max-width: 800px;
+        margin: 50px auto;
+    }
+    .option-card {
+        background: #1e1e1e;
+        border: 2px solid #333;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    .option-card:hover:not(.disabled) {
+        border-color: #00d2ff;
+        background: #252525;
+        transform: translateX(10px);
+    }
+    .option-card.selected {
+        border-color: #00d2ff;
+        background: rgba(0, 210, 255, 0.1);
+    }
+    .option-letter {
+        font-weight: bold;
+        color: #00d2ff;
+        margin-right: 15px;
+        font-size: 1.2rem;
+    }
+    .q-timer {
+        font-size: 3rem;
+        font-weight: bold;
+        color: #00d2ff;
+        text-align: center;
+        margin-bottom: 20px;
+        font-family: 'Courier New', Courier, monospace;
+    }
+    .already-submitted-overlay {
+        text-align: center;
+        padding: 50px;
+        background: rgba(0,0,0,0.8);
+        border-radius: 15px;
+        border: 1px solid #00d2ff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mcq-container">
+    {% if already_submitted %}
+    <div class="already-submitted-overlay">
+        <h2 class="text-info"><i class="fas fa-check-double"></i> Answer Submitted!</h2>
+        <p class="text-muted mt-3">Waiting for other participants to finish... The page will automatically advance to the next question.</p>
+        <div class="spinner-border text-info mt-4" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+    {% else %}
+    <div class="q-timer" id="q-timer">--</div>
+    
+    <div class="card bg-dark border-secondary shadow-lg">
+        <div class="card-body p-4">
+            <h4 class="mb-5 text-light">{{ mcq.text|linebreaks }}</h4>
+            
+            <form id="mcq-form" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="answer" id="selected-answer">
+                
+                <div class="option-card" data-val="A" onclick="selectOption('A')">
+                    <span class="option-letter">A</span> {{ mcq.option_a }}
+                </div>
+                <div class="option-card" data-val="B" onclick="selectOption('B')">
+                    <span class="option-letter">B</span> {{ mcq.option_b }}
+                </div>
+                <div class="option-card" data-val="C" onclick="selectOption('C')">
+                    <span class="option-letter">C</span> {{ mcq.option_c }}
+                </div>
+                <div class="option-card" data-val="D" onclick="selectOption('D')">
+                    <span class="option-letter">D</span> {{ mcq.option_d }}
+                </div>
+                
+                <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-info btn-lg px-5 shadow" id="submit-btn" disabled>
+                        Submit Answer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    {% if not already_submitted %}
+    let timeLeft = {{ mcq.time_limit }};
+    const timerElem = document.getElementById('q-timer');
+    
+    const interval = setInterval(() => {
+        timeLeft--;
+        timerElem.innerText = timeLeft;
+        if (timeLeft <= 0) {
+            clearInterval(interval);
+            // Auto submit if no selection? Or just disable
+            if (!document.getElementById('selected-answer').value) {
+                // Submit a dummy or just redirect
+                document.getElementById('mcq-form').submit();
+            }
+        }
+        if (timeLeft <= 10) {
+            timerElem.style.color = '#ff4757';
+        }
+    }, 1000);
+
+    function selectOption(val) {
+        document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        document.querySelector(`.option-card[data-val="${val}"]`).classList.add('selected');
+        document.getElementById('selected-answer').value = val;
+        document.getElementById('submit-btn').disabled = false;
+    }
+    {% endif %}
+
+    // Polling logic to see if active_mcq has changed
+    const currentMcqId = {{ mcq.id }};
+    setInterval(() => {
+        fetch("{% url 'mcq_status_api' %}")
+        .then(r => r.json())
+        .then(data => {
+            if (data.active_mcq_id !== currentMcqId || data.current_round !== 1) {
+                window.location.reload();
+            }
+        });
+    }, 3000);
+</script>
+{% endblock %}

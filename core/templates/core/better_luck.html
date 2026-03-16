@@ -1,0 +1,25 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="card bg-dark border-danger shadow-lg p-5">
+            <div class="display-1 text-danger mb-4"><i class="fas fa-heart-broken"></i></div>
+            <h1 class="text-light mb-3">Better Luck Next Time</h1>
+            <p class="text-muted fs-5 mb-5">
+                We appreciate your participation in the Bug Hunt! <br>
+                Unfortunately, you have not qualified for Round 2 of the competition.
+            </p>
+            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary px-4 me-sm-3">Back to Dashboard</a>
+                <a href="{% url 'leaderboard' %}" class="btn btn-info px-4">See Leaderboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        background: linear-gradient(135deg, #121212 0%, #1a1a1a 100%);
+    }
+</style>
+{% endblock %}

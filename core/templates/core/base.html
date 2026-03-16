@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Hunt - Debugging Event</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-brand {
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: #00d2ff !important;
+        }
+        .timer-display {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ff4757;
+            background: #2f3542;
+            padding: 5px 15px;
+            border-radius: 5px;
+            border: 1px solid #ff4757;
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'dashboard' %}"><i class="fas fa-bug"></i> Bug Hunt</a>
+    
+    {% if user.is_authenticated %}
+    <div class="d-flex align-items-center">
+        <!-- Event Timer -->
+        <div id="event-timer" class="timer-display me-4">
+            00:00:00
+        </div>
+        <span class="text-light me-3">Welcome, {{ user.username }}</span>
+        <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">Logout</a>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+
+<div class="container">
+    {% block content %}
+    {% endblock %}
+</div>
+
+<!-- Bootstrap Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% if user.is_authenticated %}
+<script>
+    // Simple Event Timer logic
+    // Set the event end time (e.g., 1 hour from first load, or a fixed time)
+    // For this example, let's create a 60 minute timer stored in localStorage
+    
+    let endTime = localStorage.getItem('bugHuntEndTime');
+    if (!endTime) {
+        // Set to 60 minutes from now if not set
+        endTime = new Date().getTime() + (60 * 60 * 1000);
+        localStorage.setItem('bugHuntEndTime', endTime);
+    }
+    
+    function updateTimer() {
+        const now = new Date().getTime();
+        const distance = parseInt(endTime) - now;
+        
+        if (distance < 0) {
+            document.getElementById("event-timer").innerHTML = "00:00:00";
+            return;
+        }
+        
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        
+        const format = (num) => num.toString().padStart(2, '0');
+        
+        document.getElementById("event-timer").innerHTML = `${format(hours)}:${format(minutes)}:${format(seconds)}`;
+    }
+    
+    setInterval(updateTimer, 1000);
+    updateTimer();
+</script>
+{% endif %}
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
